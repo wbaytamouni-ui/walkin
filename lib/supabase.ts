@@ -47,10 +47,16 @@ export async function getDrops() {
 export async function getFeedPosts(userId: string, type: 'following' | 'discover') {
   if (!supabase) return []
   if (type === 'following') {
+    const { data: follows } = await supabase
+      .from('follows')
+      .select('brand_id')
+      .eq('user_id', userId)
+    const brandIds = (follows ?? []).map((f: { brand_id: string }) => f.brand_id)
+    if (brandIds.length === 0) return []
     const { data } = await supabase
       .from('posts')
       .select('*, brands(*)')
-      .in('brand_id', supabase.from('follows').select('brand_id').eq('user_id', userId))
+      .in('brand_id', brandIds)
       .order('created_at', { ascending: false })
     return data ?? []
   }
